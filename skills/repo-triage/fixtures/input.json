@@ -1,0 +1,5 @@
+{
+  "repo_path": "examples/sample_repo",
+  "backlog_path": "examples/sample_issues.json",
+  "output_dir": "artifacts"
+}

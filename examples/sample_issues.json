@@ -1,0 +1,40 @@
+{
+  "repo": "sample-payment-worker",
+  "issues": [
+    {
+      "id": "#101",
+      "title": "Auth bypass when webhook header signature is empty",
+      "body": "Sending an empty X-Signature header skips HMAC verification and allows arbitrary refund callbacks.",
+      "labels": ["security", "urgent"],
+      "author": "alice-sec"
+    },
+    {
+      "id": "#102",
+      "title": "Worker crash with 500 error on retry timeout",
+      "body": "Under burst load, retry loop hits unhandled TimeoutError and crashes worker pool.",
+      "labels": ["bug"],
+      "author": "bob-ops"
+    },
+    {
+      "id": "#103",
+      "title": "Memory leak during batch CSV export",
+      "body": "RSS grows by 400MB per 100k rows causing OOM kills in staging.",
+      "labels": ["perf"],
+      "author": "carol-sre"
+    },
+    {
+      "id": "#104",
+      "title": "Auth bypass when webhook header signature is empty!",
+      "body": "Repro of missing HMAC check on empty signature header.",
+      "labels": ["bug"],
+      "author": "dave-qa"
+    },
+    {
+      "id": "#105",
+      "title": "Update README quickstart example for Python 3.12",
+      "body": "Small typo in setup command in README.",
+      "labels": ["docs"],
+      "author": "eve-dev"
+    }
+  ]
+}

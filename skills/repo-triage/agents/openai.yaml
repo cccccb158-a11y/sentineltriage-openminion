@@ -1,0 +1,9 @@
+interface:
+  display_name: Repo Triage
+  short_description: Repeatable repository release-readiness and issue backlog triage skill.
+  default_prompt: Run SentinelTriage on the target repository and issue backlog, then produce a TriageReport.
+dependencies:
+  tools:
+    - scan_repo_health
+    - load_issue_backlog
+    - write_triage_artifact

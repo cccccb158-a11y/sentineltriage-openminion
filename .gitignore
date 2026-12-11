@@ -1,0 +1,9 @@
+.venv/
+.sentineltriage_state/
+__pycache__/
+*.pyc
+.pytest_cache/
+artifacts/
+*.egg-info/
+.env
+.DS_Store

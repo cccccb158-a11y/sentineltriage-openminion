@@ -1,0 +1,98 @@
+{
+  "openminion_version": "0.1.26",
+  "timestamp_utc": "2026-12-11T13:49:46Z",
+  "total_probes": 12,
+  "summary_counts": {
+    "PASS": 7,
+    "ROUGH_EDGE": 3,
+    "BUG": 2,
+    "FAIL": 0
+  },
+  "findings": [
+    {
+      "building_block": "public_imports",
+      "status": "ROUGH_EDGE",
+      "notes": [
+        "openminion.api.subagent symbol importable via `from openminion.api import subagent`.",
+        "dir(openminion.api) lists 'subagent', but `import openminion.api.subagent` raises No module named 'openminion.api.subagent' (it is a lazy re-export from openminion.api.handoff, not a submodule)."
+      ]
+    },
+    {
+      "building_block": "config_bootstrap_default_empty_agents",
+      "status": "ROUGH_EDGE",
+      "notes": [
+        "OpenMinionConfig() raises ConfigValidationError: OpenMinionConfig.agents is empty; no default agent is available. Post-CSC configs must populate the 'agents' catalog. See docs/reference/config-shape-migration-2026.md.. Meanwhile openminion.modules.llm.providers.factory._resolve_default_provider_name explicitly comments that an empty agents dict is supported first-run shape (echo fallback), creating an internal inconsistency with infrastructure.py:172."
+      ]
+    },
+    {
+      "building_block": "agent_profile_name_vs_id",
+      "status": "BUG",
+      "notes": [
+        "Setting agents['my_agent']['name'] = 'My Display Agent' causes `Agent(name='my_agent', runtime=rt).run()` to fail with UnknownProfileError: Unknown agent profile 'My Display Agent'. Valid profiles: 'my_agent'.. Root cause: openminion/services/runtime/ingress/requests.py:103 passes `agent_profile.name` instead of `agent_resolution.public_agent_id` to resolve_timeout_seconds()."
+      ]
+    },
+    {
+      "building_block": "cortensor_portal_behavior_profile",
+      "status": "PASS",
+      "notes": [
+        "Resolved provider=openai, model=oss-20b, base_url=https://api.cortensor.app/v1, retry_disabled_reason='cortensor_portal_no_idempotency', provider_retry_max_attempts=1."
+      ]
+    },
+    {
+      "building_block": "cortensor_native_provider_bootstrap",
+      "status": "PASS",
+      "notes": [
+        "Native cortensor provider initialized: name=cortensor, model=gpt-oss-20b, max_attempts=1."
+      ]
+    },
+    {
+      "building_block": "end_to_end_tools_handoff_structured_output_memory",
+      "status": "PASS",
+      "notes": [
+        "Completed in 1773 ms; provider_requests=19, llm_call_breakdown={'act': 7, 'entry': 3, 'freshness_classify': 2, 'judge': 2, 'reflect': 1}, deltas=66, blockers=5, recommendation=NO_GO, handoff_mode=handoff_tool, approvals_requested=4, memory_bundle_exists=True."
+      ]
+    },
+    {
+      "building_block": "shared_runtime_handoff_child_decorated_tool",
+      "status": "BUG",
+      "notes": [
+        "Live Handoff to subagent(parent, tools=[@tool]) fails with 'sentinel_triage: Tool execution failed'. Root cause: subagent() hard-inherits parent._ensure_runtime() (no runtime= override), while ToolRegistry.temporary_registration_scope() rejects cross-thread shared-runtime re-entry to avoid deadlock. Workaround: keep Handoff child tools=[] or pass pre-registered names."
+      ]
+    },
+    {
+      "building_block": "approval_denial_with_structured_output",
+      "status": "ROUGH_EDGE",
+      "notes": [
+        "When approval_callback returns False on an Agent(output_type=BaseModel), OpenMinion returns plain refusal prose ('sentinel_triage: Confirmation denied. The action was not run.') that crashes Agent._coerce_output() with AgentOutputValidationError instead of raising a dedicated ApprovalDeniedError or feeding denial back to the model."
+      ]
+    },
+    {
+      "building_block": "submit_turn_streaming_handle",
+      "status": "PASS",
+      "notes": [
+        "submit_turn succeeded via handle.stream(): chunks=12, response_type=TurnResponse, final_text_len=237."
+      ]
+    },
+    {
+      "building_block": "provider_error_propagation",
+      "status": "PASS",
+      "notes": [
+        "Properly raised public ProviderError(code='PROVIDER_ERROR'): PROVIDER_ERROR: The configured model provider failed before it could return a decision (openai request failed: [Errno 61] Connection refused). Please retry or s"
+      ]
+    },
+    {
+      "building_block": "session_thread_continuity",
+      "status": "PASS",
+      "notes": [
+        "Turn 1 thread_id=probe-continuity:fee9652c158944d1b456a762c054ea89, Turn 2 resume thread_id=probe-continuity:fee9652c158944d1b456a762c054ea89 (same_thread=True), reply_len=209."
+      ]
+    },
+    {
+      "building_block": "skill_harness_memory_and_diagnostics",
+      "status": "PASS",
+      "notes": [
+        "validate_skill(ok=True, errors=0, warnings=0, parse_warnings=0); ingested skill_id='repo_triage' (07a14758b532); MemoryBundle=memory_bundle.v1 lossless; posture=dict, cap_diag=dict, self_model=dict."
+      ]
+    }
+  ]
+}
