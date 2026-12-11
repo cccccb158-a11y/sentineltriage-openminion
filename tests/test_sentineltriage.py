@@ -21,7 +21,11 @@ from sentineltriage.tools import (
     _scan_repo_health_impl,
     _write_triage_artifact_impl,
 )
-from sentineltriage.workflow import build_triage_instructions, run_triage_workflow
+from sentineltriage.workflow import (
+    build_triage_instructions,
+    build_triage_prompt,
+    run_triage_workflow,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -57,10 +61,34 @@ def test_load_issue_backlog_classifies_and_deduplicates() -> None:
 
 
 def test_write_triage_artifact_creates_md_and_json_with_artifact_path(tmp_path: Path) -> None:
+    bad = _write_triage_artifact_impl(
+        str(tmp_path / "out_bad"),
+        "# Bad",
+        json.dumps({"status": "incomplete"}),
+    )
+    assert bad["ok"] is False
+    assert "TriageReport" in bad["error"]
+
+    sample_report = {
+        "workflow_version": "sentineltriage.v1",
+        "repo_health": {
+            "repo_name": "sample_repo",
+            "ecosystems": ["python"],
+            "total_files_scanned": 2,
+            "security_hotspots": ["app.py:6 [hardcoded_secret]"],
+            "missing_hygiene_files": ["LICENSE"],
+            "readiness_score": 65,
+        },
+        "triaged_issues": [],
+        "release_blocker_count": 1,
+        "release_recommendation": "NO_GO",
+        "executive_summary": "One blocker found.",
+        "report_artifact_path": None,
+    }
     res = _write_triage_artifact_impl(
         str(tmp_path / "out"),
         "# Report\nOK",
-        json.dumps({"status": "ok", "report_artifact_path": None}),
+        json.dumps(sample_report),
     )
     assert res["ok"] is True
     md_path = Path(res["markdown_path"])
@@ -73,6 +101,15 @@ def test_write_triage_artifact_creates_md_and_json_with_artifact_path(tmp_path: 
 
 def test_instructions_embed_triage_report_json_schema() -> None:
     instructions = build_triage_instructions(skill_dir=SKILL_DIR, include_handoff_step=True)
+    prompt = build_triage_prompt(
+        repo_path=SAMPLE_REPO,
+        backlog_path=SAMPLE_BACKLOG,
+        output_dir=REPO_ROOT / "artifacts",
+    )
+    assert "handoff_security_reviewer" in instructions
+    assert "final_answer" in instructions
+    assert "repo_path=" in prompt
+    assert "TriageReport" in prompt
     for required_key in (
         "workflow_version",
         "repo_health",
@@ -81,7 +118,6 @@ def test_instructions_embed_triage_report_json_schema() -> None:
         "release_recommendation",
         "P0-critical",
         "CONDITIONAL_GO",
-        "handoff_security_reviewer",
     ):
         assert required_key in instructions
 

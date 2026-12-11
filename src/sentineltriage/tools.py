@@ -14,6 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from openminion import tool
+from pydantic import ValidationError
+
+from sentineltriage.models import TriageReport
 
 
 SECURITY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -170,18 +173,40 @@ def _write_triage_artifact_impl(
     summary_json: str,
 ) -> dict[str, Any]:
     out = Path(output_dir).expanduser().resolve()
-    out.mkdir(parents=True, exist_ok=True)
     md_path = out / "triage_report.md"
     json_path = out / "triage_report.json"
 
-    md_path.write_text(markdown_report, encoding="utf-8")
     try:
         parsed = json.loads(summary_json)
-        if isinstance(parsed, dict) and not parsed.get("report_artifact_path"):
-            parsed["report_artifact_path"] = str(md_path)
-        json_path.write_text(json.dumps(parsed, indent=2, ensure_ascii=False), encoding="utf-8")
-    except json.JSONDecodeError:
-        json_path.write_text(summary_json, encoding="utf-8")
+    except json.JSONDecodeError as exc:
+        return {
+            "ok": False,
+            "error": f"summary_json is not valid JSON: {exc}. Retry with a valid TriageReport JSON string.",
+        }
+    if not isinstance(parsed, dict):
+        return {
+            "ok": False,
+            "error": "summary_json must be a JSON object matching TriageReport.",
+        }
+    if not parsed.get("report_artifact_path"):
+        parsed["report_artifact_path"] = str(md_path)
+    try:
+        validated = TriageReport.model_validate(parsed)
+    except ValidationError as exc:
+        return {
+            "ok": False,
+            "error": (
+                "summary_json failed TriageReport Pydantic validation. Fix these fields and call "
+                f"write_triage_artifact again: {exc}"
+            ),
+        }
+
+    out.mkdir(parents=True, exist_ok=True)
+    md_path.write_text(markdown_report, encoding="utf-8")
+    json_path.write_text(
+        json.dumps(validated.model_dump(mode="json"), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
 
     return {
         "ok": True,
@@ -215,7 +240,11 @@ def load_issue_backlog(backlog_path: str) -> str:
 
 @tool(
     name="write_triage_artifact",
-    description="Persist the final Markdown and JSON triage reports to the output directory. Side-effecting write operation.",
+    description=(
+        "Persist triage_report.md and Pydantic-validated TriageReport triage_report.json to output_dir. "
+        "summary_json MUST be a JSON string matching TriageReport "
+        "(workflow_version, repo_health, triaged_issues, release_blocker_count, release_recommendation, executive_summary, report_artifact_path)."
+    ),
     dangerous=True,
     idempotent=False,
     tags=("triage", "write", "artifact"),

@@ -68,9 +68,9 @@ export CORTENSOR_API_KEY="your-cortensor-router-key"
 export CORTENSOR_BASE_URL="http://127.0.0.1:8080/api/v2/completions"
 .venv/bin/sentineltriage run --provider cortensor --model gpt-oss-20b
 
-# 3. Real model-backed run via OpenAI (or any OpenAI-compatible endpoint via --base-url) or local Ollama
+# 3. Real model-backed run via OpenAI (verified live on gpt-4.1) or local Ollama
 export OPENAI_API_KEY="sk-..."
-.venv/bin/sentineltriage run --provider openai --model gpt-4.1-mini --follow-up "What should we fix first?"
+.venv/bin/sentineltriage run --provider openai --model gpt-4.1 --follow-up "Which single issue and static hotspot should we fix first before release?"
 # or local Ollama:
 .venv/bin/sentineltriage run --provider ollama --model llama3.1
 
@@ -85,22 +85,20 @@ export OPENAI_API_KEY="sk-..."
 
 ---
 
-## Sample Verified Output
+## Verified Live Model Run (`openai/gpt-4.1`) & Demo Video
 
-```text
-=== SentinelTriage (openai/local-replay-v1 | OpenMinion 0.1.26) ===
-Repo: sample_repo | Readiness: 39/100 | Recommendation: NO_GO
-Blockers: 5 | Triaged Issues: 5 | LLM Calls: 23 | Elapsed: 2847 ms
-Run ID: d8b5169a1c5c409da516de2e725935fd | Session: sentineltriage-main | Thread: sentineltriage-main:8214f2b4f53c429bbf7b97602b06b840 | Deltas: 66
-LLM Call Breakdown: act=7, entry=3, freshness_classify=2, judge=2, reflect=1
-Artifact: .../artifacts/triage_report.md
-MemoryBundle: .../artifacts/memory_bundle.json [runs=2] (score delta=+0, blocker delta=+0)
-Security Subagent (handoff_tool): Security review complete: 1) Remediate static hotspots (app.py:6 [hardcoded_secret], app.py:11 [shell_true], app.py:16 [unsafe_yaml_load]) before tagging release; 2) Patch critical issues (#101, #104) and consolidate duplicates; 3) Re-run SentinelTriage until release_blocker_count == 0.
-Follow-up (thread=sentineltriage-main:8214f2b4f53c429bbf7b97602b06b840): Session follow-up for sample_repo: release status remains NO_GO with 5 blocker(s). Prioritize rotating hardcoded secrets, removing shell=True / unsafe yaml.load, and patching P0-critical security issues first.
-```
+- **1080p Walkthrough Video (72s)**: [`demo/sentineltriage_demo.mp4`](./demo/sentineltriage_demo.mp4)
+- **Full Machine-Readable Transcript**: [`reports/live_openai_gpt41_run.json`](./reports/live_openai_gpt41_run.json)
+
+- **Provider / Model**: `openai/gpt-4.1` (`run_id=b7a50e8e15644b5f959e6ab524249079`, `elapsed_ms=72536`)
+- **Tools Executed (4/4, 0 errors)**: `scan_repo_health` -> `load_issue_backlog` -> live `handoff_security_reviewer` (`child_run_id=40ed476a2a5349248f4ed2b3a236789c`) -> approval-gated `write_triage_artifact`
+- **LLM Usage**: `8` parent calls (`act=4, entry=1, freshness_classify=1, judge=1, reflect=1`, `34,911` input / `4,186` output tokens, `46` stream deltas)
+- **Structured Output**: Direct Pydantic-validated `TriageReport` (`NO_GO`, readiness `39/100`, 3 static hotspots)
+- **Session Resume (`--follow-up`)**: Resumed identical `thread_id=sentineltriage-main:1729ab5b47bb470e9dee501f1cbe1c41` and prioritized issue `#101` + `app.py` hotspots
+- **Skill Harness**: `validate_skill("skills/repo-triage")` passed with `0` errors / `0` warnings / `0` parse warnings
 
 ---
 
 ## OpenMinion 0.1.26 SDK Field Report
 
-See [`OPENMINION_0_1_FIELD_REPORT.md`](./OPENMINION_0_1_FIELD_REPORT.md) and [`reports/sdk_probe_results.json`](./reports/sdk_probe_results.json) for the full 12-surface test matrix, **2 verified OpenMinion 0.1.26 source bugs** (with exact line numbers and minimal reproductions), **6 DX rough edges**, and concrete improvement recommendations for Cortensor & OpenMinion.
+See [`OPENMINION_0_1_FIELD_REPORT.md`](./OPENMINION_0_1_FIELD_REPORT.md), [`reports/sdk_probe_results.json`](./reports/sdk_probe_results.json), and [`reports/live_openai_gpt41_run.json`](./reports/live_openai_gpt41_run.json) for the full 12-surface test matrix, **5 verified OpenMinion 0.1.26 source bugs** (2 offline + 3 discovered live on OpenAI `gpt-4.1`/`gpt-4.1-mini`, with exact file paths & line numbers), and concrete recommendations for Cortensor & OpenMinion.
